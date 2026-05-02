@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Enter the Wizarding World | Interactive 3D Portfolio</title>
+    <link rel="icon" href="data:," />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <link rel="preconnect" href="https://cdnjs.cloudflare.com" />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.161.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.161.0/examples/jsm/"
+        }
+      }
+    </script>
+    <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="world" aria-label="Interactive 3D magical portfolio world"></canvas>
+      <div id="stormFlash"></div>
+      <div id="portal"></div>
+      <div id="wandCursor" aria-hidden="true">
+        <span></span>
+      </div>
+      <canvas id="trailCanvas" aria-hidden="true"></canvas>
+
+      <section id="intro" class="intro-screen">
+        <div class="intro-copy">
+          <p class="eyebrow">A cinematic fan-inspired portfolio experience</p>
+          <h1>Enter the Wizarding World</h1>
+          <p>
+            Fly toward the castle, cross into the Great Hall, and unlock a
+            playable magical portfolio through spells, potions, artifacts, and
+            secret rooms.
+          </p>
+          <button id="beginExperience" class="primary-cta">
+            <span>Begin</span>
+          </button>
+        </div>
+      </section>
+
+      <section id="hud" class="hud hidden" aria-label="World status">
+        <div class="hud-cluster identity">
+          <div id="houseSigil" class="house-sigil">?</div>
+          <div>
+            <p id="currentChamber">The Great Hall</p>
+            <strong id="houseName">Unsorted</strong>
+          </div>
+        </div>
+        <div class="hud-cluster progress">
+          <span id="levelLabel">Level 1</span>
+          <div class="xp-track" aria-label="Experience progress">
+            <div id="xpFill"></div>
+          </div>
+          <span id="xpLabel">0 XP</span>
+        </div>
+        <div class="hud-actions">
+          <button id="mapButton" class="icon-button" title="Marauder's Map" aria-label="Open Marauder's Map">M</button>
+          <button id="voiceButton" class="icon-button" title="Voice spells" aria-label="Toggle voice spells">V</button>
+          <button id="audioButton" class="icon-button" title="Audio" aria-label="Toggle audio">A</button>
+          <button id="qualityButton" class="icon-button" title="Low-poly mode" aria-label="Toggle low-poly mode">Q</button>
+        </div>
+      </section>
+
+      <nav id="worldNav" class="world-nav hidden" aria-label="Magical world navigation">
+        <button data-zone="greatHall" class="active">Great Hall</button>
+        <button data-zone="sorting">Sorting</button>
+        <button data-zone="characters">Characters</button>
+        <button data-zone="spells">Spells</button>
+        <button data-zone="potions">Potions</button>
+        <button data-zone="artifacts">Artifacts</button>
+        <button data-zone="secrets" class="locked">Locked</button>
+      </nav>
+
+      <aside id="scenePanel" class="scene-panel hidden">
+        <div class="panel-shell" data-panel="greatHall">
+          <p class="panel-kicker">Main Hub</p>
+          <h2>The Great Hall</h2>
+          <p>
+            Floating candles drift above enchanted tables while the ceiling
+            mirrors a restless night sky. Choose a magical path from the air.
+          </p>
+          <div class="hub-grid">
+            <button data-zone="sorting">Sorting Ceremony</button>
+            <button data-zone="characters">Character Realm</button>
+            <button data-zone="spells">Spellcasting Arena</button>
+            <button data-zone="potions">Potion Lab</button>
+          </div>
+        </div>
+
+        <div class="panel-shell hidden" data-panel="sorting">
+          <p class="panel-kicker">Onboarding</p>
+          <h2>The Sorting Ceremony</h2>
+          <div id="sortingContent"></div>
+        </div>
+
+        <div class="panel-shell hidden" data-panel="characters">
+          <p class="panel-kicker">Hologram Archive</p>
+          <h2>Character Realm</h2>
+          <div id="characterGrid" class="character-grid"></div>
+        </div>
+
+        <div class="panel-shell hidden" data-panel="spells">
+          <p class="panel-kicker">Interactive Feature</p>
+          <h2>Spellcasting Arena</h2>
+          <div id="spellButtons" class="spell-grid"></div>
+          <canvas id="spellCanvas" width="420" height="220" aria-label="Draw a spell glyph"></canvas>
+        </div>
+
+        <div class="panel-shell hidden" data-panel="potions">
+          <p class="panel-kicker">Mini Game</p>
+          <h2>Potion Lab</h2>
+          <div id="ingredientShelf" class="ingredient-shelf"></div>
+          <div id="cauldronDrop" class="cauldron-drop">
+            <span>Drop ingredients</span>
+          </div>
+          <div class="mix-actions">
+            <button id="brewPotion">Brew</button>
+            <button id="clearPotion">Clear</button>
+          </div>
+          <p id="potionResult" class="result-line"></p>
+        </div>
+
+        <div class="panel-shell hidden" data-panel="artifacts">
+          <p class="panel-kicker">Portfolio</p>
+          <h2>Magical Artifacts</h2>
+          <div id="artifactList" class="artifact-list"></div>
+        </div>
+
+        <div class="panel-shell hidden" data-panel="secrets">
+          <p class="panel-kicker">Unlocked Room</p>
+          <h2>The Room of Requirement</h2>
+          <p>
+            The castle has noticed your progress. Rare artifacts, hidden spells,
+            and portfolio lore gather here once you earn enough XP.
+          </p>
+          <div id="secretList" class="secret-list"></div>
+        </div>
+      </aside>
+
+      <section id="guide" class="guide hidden" aria-label="Ghost guide assistant">
+        <button id="guideToggle" aria-label="Toggle ghost guide">
+          <span></span>
+        </button>
+        <div id="guidePanel" class="guide-panel">
+          <p class="panel-kicker">Spectral Guide</p>
+          <p id="guideMessage">
+            I can guide you through spells, potions, hidden rooms, and artifacts.
+          </p>
+          <form id="guideForm">
+            <input id="guideInput" type="text" placeholder="Ask the castle..." autocomplete="off" />
+            <button type="submit">Ask</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="characterModal" class="modal hidden" aria-label="Character reveal">
+        <div class="modal-card">
+          <button class="close-modal" aria-label="Close character panel">x</button>
+          <p id="characterHouse" class="panel-kicker"></p>
+          <h2 id="characterName"></h2>
+          <p id="characterLore"></p>
+          <div id="characterTraits" class="trait-list"></div>
+        </div>
+      </section>
+
+      <section id="projectModal" class="modal hidden" aria-label="Project details">
+        <div class="modal-card">
+          <button class="close-modal" aria-label="Close project panel">x</button>
+          <p id="projectType" class="panel-kicker"></p>
+          <h2 id="projectTitle"></h2>
+          <p id="projectDescription"></p>
+          <div id="projectStack" class="trait-list"></div>
+          <div class="project-links">
+            <a id="projectDemo" href="#" target="_blank" rel="noreferrer">Demo</a>
+            <a id="projectGithub" href="#" target="_blank" rel="noreferrer">GitHub</a>
+          </div>
+        </div>
+      </section>
+
+      <section id="mapOverlay" class="map-overlay hidden" aria-label="Marauder's Map">
+        <div class="map-paper">
+          <button id="closeMap" class="close-map" aria-label="Close map">x</button>
+          <p class="map-title">Marauder's Map</p>
+          <div class="map-routes">
+            <button data-zone="greatHall" style="--x: 50%; --y: 25%">Great Hall</button>
+            <button data-zone="sorting" style="--x: 74%; --y: 42%">Sorting</button>
+            <button data-zone="characters" style="--x: 25%; --y: 44%">Characters</button>
+            <button data-zone="spells" style="--x: 48%; --y: 61%">Spells</button>
+            <button data-zone="potions" style="--x: 76%; --y: 71%">Potions</button>
+            <button data-zone="artifacts" style="--x: 23%; --y: 74%">Artifacts</button>
+            <button data-zone="secrets" class="locked" style="--x: 51%; --y: 86%">Hidden Room</button>
+            <span class="map-line line-a"></span>
+            <span class="map-line line-b"></span>
+            <span class="map-line line-c"></span>
+            <span class="footstep step-1"></span>
+            <span class="footstep step-2"></span>
+            <span class="footstep step-3"></span>
+            <span class="footstep step-4"></span>
+            <span class="footstep step-5"></span>
+          </div>
+        </div>
+      </section>
+
+      <div id="achievementToast" class="toast hidden"></div>
+
+      <section id="mobileFallback" class="mobile-fallback">
+        <h2>Wizarding World</h2>
+        <p>
+          Mobile mode keeps the magic responsive with simplified controls,
+          tappable chambers, and lighter 3D effects.
+        </p>
+      </section>
+    </main>
+
+    <script type="module" src="script.js"></script>
+  </body>
+</html>
